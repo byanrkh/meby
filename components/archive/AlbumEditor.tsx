@@ -297,9 +297,16 @@ export default function AlbumEditor({
           .filter((id) => !draftOrder.includes(id))
           .map((id) => next[id].path!),
       );
-    } catch {
-      window.alert("Couldn’t save. Please try again.");
+    } catch (error) {
       setPending(null);
+      try {
+        // Redirect karena slug berubah, bukan kegagalan.
+        unstable_rethrow(error);
+      } catch (redirectError) {
+        setEditing(false);
+        throw redirectError;
+      }
+      window.alert("Couldn’t save. Please try again.");
       return;
     }
 

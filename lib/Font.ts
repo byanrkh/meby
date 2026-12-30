@@ -1,4 +1,4 @@
-import { Cormorant_Garamond } from "next/font/google";
+import { Cormorant_Garamond, Newsreader } from "next/font/google";
 
 const Cormorant = Cormorant_Garamond({
   weight: ["300", "400", "500", "600", "700"],
@@ -6,4 +6,10 @@ const Cormorant = Cormorant_Garamond({
   display: "swap",
 });
 
-export { Cormorant };
+const Newsreaders = Newsreader({
+  weight: ["300", "400", "500", "600", "700"],
+  subsets: ["latin"],
+  display: "swap",
+});
+
+export { Cormorant, Newsreaders };

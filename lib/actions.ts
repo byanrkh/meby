@@ -1,7 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { deleteFiles, signUpload } from "@/lib/r2";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,17 +18,21 @@ async function requireEditor() {
   return supabase;
 }
 
-export async function createAlbum({ title, location, date }: Fields) {
-  const supabase = await requireEditor();
-  const name = title.trim();
-  if (!name) throw new Error("Title is required");
-
-  const { data, error } = await supabase.from("albums").select("slug");
+// ownId dikecualikan supaya album tidak bentrok dengan slug-nya sendiri.
+async function makeSlug(
+  supabase: Awaited<ReturnType<typeof requireEditor>>,
+  title: string,
+  ownId?: string,
+) {
+  const { data, error } = await supabase.from("albums").select("id, slug");
   if (error) throw new Error(error.message);
 
-  const taken = [...reserved, ...data.map((album) => album.slug)];
+  const taken = [
+    ...reserved,
+    ...data.filter((album) => album.id !== ownId).map((album) => album.slug),
+  ];
   const base =
-    name
+    title
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "") || "album";
@@ -36,9 +40,16 @@ export async function createAlbum({ title, location, date }: Fields) {
   for (let i = 2; taken.includes(slug); i++) {
     slug = `${base}-${i}`;
   }
+  return slug;
+}
+
+export async function createAlbum({ title, location, date }: Fields) {
+  const supabase = await requireEditor();
+  const name = title.trim();
+  if (!name) throw new Error("Title is required");
 
   const result = await supabase.from("albums").insert({
-    slug,
+    slug: await makeSlug(supabase, name),
     title: name,
     location: location.trim(),
     date: date.trim() || String(new Date().getFullYear()),
@@ -67,7 +78,23 @@ export async function saveAlbum(
     throw new Error("Invalid photo path");
   }
 
-  const album = await supabase.from("albums").update(fields).eq("id", albumId);
+  const current = await supabase
+    .from("albums")
+    .select("title, slug")
+    .eq("id", albumId)
+    .single();
+  if (current.error) throw new Error(current.error.message);
+
+  // Slug hanya dibuat ulang kalau judulnya berubah.
+  const slug =
+    fields.title === current.data.title
+      ? current.data.slug
+      : await makeSlug(supabase, fields.title, albumId);
+
+  const album = await supabase
+    .from("albums")
+    .update({ ...fields, slug })
+    .eq("id", albumId);
   if (album.error) throw new Error(album.error.message);
 
   if (photos.length > 0) {
@@ -94,6 +121,8 @@ export async function saveAlbum(
   }
 
   updateTag("albums");
+
+  if (slug !== current.data.slug) redirect(`/${slug}`, RedirectType.replace);
 }
 
 export async function saveArrangement(order: string[], removed: string[]) {
