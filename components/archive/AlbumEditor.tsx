@@ -386,7 +386,6 @@ export default function AlbumEditor({
             <DeleteButton
               label="Delete album"
               title="Delete album?"
-              message={`“${saved.title}” and all its photos will be permanently removed right now.`}
               className="mt-8 flex justify-center"
               onConfirm={removeAlbum}
             >
