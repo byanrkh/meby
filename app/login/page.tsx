@@ -14,12 +14,6 @@ export default function Page() {
         Index
       </Link>
       <div className="animate-enter m-auto w-full max-w-sm py-16">
-        <h1 className="text-6xl font-light leading-[0.95] md:text-7xl">
-          Come in.
-        </h1>
-        <p className="mt-4 text-lg italic text-muted">
-          A quiet space for our loudest memories.
-        </p>
         <LoginForm />
       </div>
     </main>

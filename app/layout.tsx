@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Meby",
-  description: "A quiet space for our loudest memories.",
+  description: "hi",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

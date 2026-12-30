@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import ShareButton from "@/components/archive/ShareButton";
 import type { Photo } from "@/types";
 
 type FilmstripProps = {
@@ -169,6 +170,12 @@ export default function Filmstrip({ title, photos, morphId }: FilmstripProps) {
         <p className="shrink-0 tabular-nums">
           {index + 1} / {photos.length}
         </p>
+        <ShareButton
+          src={photos.map((photo) => photo.src)}
+          title={title}
+          label="Share album"
+          className={buttonClass}
+        />
         <div className="flex gap-4">
           <button
             type="button"
