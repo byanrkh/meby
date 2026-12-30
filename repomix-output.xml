@@ -1,0 +1,2461 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+app/
+  (root)/
+    [slug]/
+      page.tsx
+    page.tsx
+  login/
+    page.tsx
+  favicon.ico
+  globals.css
+  layout.tsx
+  not-found.tsx
+components/
+  archive/
+    AlbumEditor.tsx
+    Filmstrip.tsx
+    Lightbox.tsx
+    SortableGrid.tsx
+    UploadButton.tsx
+  auth/
+    AuthAlbumEditor.tsx
+    AuthHomeAlbums.tsx
+    LoginForm.tsx
+    useLoggedIn.ts
+  home/
+    AlbumCard.tsx
+    AlbumGrid.tsx
+    Header.tsx
+    HomeAlbums.tsx
+  intro/
+    IntroScreen.tsx
+  transition/
+    BackLink.tsx
+    Morph.tsx
+data/
+  albums.ts
+lib/
+  supabase/
+    client.ts
+  Font.ts
+public/
+  hatori.jpeg
+types/
+  index.ts
+.gitignore
+AGENTS.md
+eslint.config.mjs
+next.config.ts
+package.json
+proxy.ts
+README.md
+tsconfig.json
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="app/(root)/[slug]/page.tsx">
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import AuthAlbumEditor from "@/components/auth/AuthAlbumEditor";
+import BackLink from "@/components/transition/BackLink";
+import { albums } from "@/data/albums";
+import type { Photo } from "@/types";
+
+export function generateStaticParams() {
+  return albums.map((album) => ({ slug: album.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const album = albums.find((item) => item.slug === slug);
+
+  return { title: album ? `${album.title} — Meby` : "Meby" };
+}
+
+function placeholders(count: number): Photo[] {
+  return Array.from({ length: count }, (_, index) =>
+    index % 3 === 2 ? { width: 2, height: 3 } : { width: 3, height: 2 },
+  );
+}
+
+const linkClass =
+  "transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink";
+
+// pb-28 memberi ruang untuk tombol Manage yang melayang.
+const mainClass =
+  "flex min-h-svh w-full flex-col justify-between gap-10 pt-6 pb-28 md:pt-10";
+
+function Fallback() {
+  return (
+    <main className={mainClass}>
+      <header className="px-5 md:px-10">
+        <Link href="/" className={`text-sm text-muted ${linkClass}`}>
+          Index
+        </Link>
+      </header>
+    </main>
+  );
+}
+
+export default function Page({ params }: PageProps<"/[slug]">) {
+  return (
+    <Suspense fallback={<Fallback />}>
+      <AlbumView params={params} />
+    </Suspense>
+  );
+}
+
+async function AlbumView({ params }: Pick<PageProps<"/[slug]">, "params">) {
+  const { slug } = await params;
+  const position = albums.findIndex((item) => item.slug === slug);
+
+  if (position === -1) notFound();
+
+  const album = albums[position];
+  const newer = albums[position - 1];
+  const older = albums[position + 1];
+  const photos = album.photos ?? placeholders(album.photoCount);
+
+  // Tanpa daftar foto, pakai cover sebagai foto pertama.
+  if (!album.photos && album.cover && photos[0]) photos[0].src = album.cover;
+
+  return (
+    <main className={mainClass}>
+      <AuthAlbumEditor
+        key={album.slug}
+        slug={album.slug}
+        title={album.title}
+        location={album.location}
+        date={album.date}
+        photos={photos}
+        back={
+          <BackLink
+            slug={album.slug}
+            className={`text-sm text-muted ${linkClass}`}
+          />
+        }
+      />
+
+      <nav
+        aria-label="Other albums"
+        className="mx-5 grid grid-cols-2 gap-6 border-t border-hairline pt-6 md:mx-10"
+      >
+        {older && (
+          <Link href={`/${older.slug}`} className={`group ${linkClass}`}>
+            <span className="block text-2xl text-ink md:text-4xl">
+              {older.title}
+            </span>
+            <span className="text-sm text-muted">Previous, {older.date}</span>
+          </Link>
+        )}
+        {newer && (
+          <Link
+            href={`/${newer.slug}`}
+            className={`group col-start-2 text-right ${linkClass}`}
+          >
+            <span className="block text-2xl text-ink md:text-4xl">
+              {newer.title}
+            </span>
+            <span className="text-sm text-muted">Next, {newer.date}</span>
+          </Link>
+        )}
+      </nav>
+    </main>
+  );
+}
+</file>
+
+<file path="app/(root)/page.tsx">
+import AuthHomeAlbums from "@/components/auth/AuthHomeAlbums";
+import Header from "@/components/home/Header";
+import { albums } from "@/data/albums";
+
+export default function Page() {
+  return (
+    <main className="mx-auto w-full max-w-6xl px-5 pb-28 pt-6 md:px-10 md:pb-40 md:pt-10">
+      <h1 className="sr-only">Meby</h1>
+      <Header />
+      <AuthHomeAlbums albums={albums} />
+    </main>
+  );
+}
+</file>
+
+<file path="app/login/page.tsx">
+import type { Metadata } from "next";
+import Link from "next/link";
+import LoginForm from "@/components/auth/LoginForm";
+
+export const metadata: Metadata = { title: "Log in — Meby" };
+
+export default function Page() {
+  return (
+    <main className="flex min-h-svh w-full flex-col px-5 py-6 md:px-10 md:py-10">
+      <Link
+        href="/"
+        className="w-fit text-sm text-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink"
+      >
+        Index
+      </Link>
+      <div className="animate-enter m-auto w-full max-w-sm py-16">
+        <h1 className="text-6xl font-light leading-[0.95] md:text-7xl">
+          Come in.
+        </h1>
+        <p className="mt-4 text-lg italic text-muted">
+          A quiet space for our loudest memories.
+        </p>
+        <LoginForm />
+      </div>
+    </main>
+  );
+}
+</file>
+
+<file path="app/not-found.tsx">
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+
+export const metadata: Metadata = { title: "Not found — Meby" };
+
+export default function NotFound() {
+  return (
+    <main className="flex min-h-svh w-full flex-col items-center justify-center gap-6 px-5 text-center">
+      <Image
+        src="/hatori.jpeg"
+        alt="A grumpy cat"
+        width={160}
+        height={160}
+        loading="eager"
+        className="h-auto w-40 mix-blend-multiply"
+      />
+      <h1 className="text-2xl font-light">404, nothing here.</h1>
+      <Link
+        href="/"
+        className="text-base text-muted transition-colors underline underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink"
+      >
+        Back to the albums
+      </Link>
+    </main>
+  );
+}
+</file>
+
+<file path="components/archive/AlbumEditor.tsx">
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { flushSync } from "react-dom";
+import Filmstrip from "@/components/archive/Filmstrip";
+import Lightbox from "@/components/archive/Lightbox";
+import SortableGrid from "@/components/archive/SortableGrid";
+import UploadButton from "@/components/archive/UploadButton";
+import type { Photo } from "@/types";
+
+type Fields = { title: string; location: string; date: string };
+
+type AlbumEditorProps = Fields & {
+  slug: string;
+  photos: Photo[];
+  canManage: boolean;
+  back: ReactNode;
+};
+
+const inputClass = "w-full min-w-0 bg-transparent text-ink outline-none";
+
+const buttonClass =
+  "rounded-full px-6 py-2.5 text-base focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-current";
+
+const ease = [0.65, 0, 0.35, 1] as const;
+
+type Box = { top: number; left: number; width: number; height: number };
+type Ghost = { id: number; src?: string; from: Box; to: Box };
+
+// ids[i] adalah identitas foto pada kotak ke-i.
+function measure(root: HTMLElement, ids: number[]) {
+  return new Map(
+    Array.from(root.querySelectorAll("li"), (item, i) => {
+      const { top, left, width, height } = item.getBoundingClientRect();
+      return [
+        ids[i],
+        {
+          box: { top, left, width, height },
+          src: item.querySelector("img")?.currentSrc,
+        },
+      ] as const;
+    }),
+  );
+}
+
+function onScreen({ top, left, width, height }: Box) {
+  return (
+    top < innerHeight &&
+    top + height > 0 &&
+    left < innerWidth &&
+    left + width > 0
+  );
+}
+
+// Bebaskan memori foto upload yang tidak jadi dipakai.
+function release(photos: Photo[], keep: number[]) {
+  photos.forEach((photo, id) => {
+    if (!keep.includes(id) && photo.src?.startsWith("blob:")) {
+      URL.revokeObjectURL(photo.src);
+    }
+  });
+}
+
+function Pencil() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-4 shrink-0"
+    >
+      <path d="M4 20l4-1L19 8l-3-3L5 16l-1 4zM14 7l3 3" />
+    </svg>
+  );
+}
+
+function blurOnEnter(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+  event.preventDefault();
+  event.currentTarget.blur();
+}
+
+// Seluruh kotak adalah label, jadi ketuk di mana saja memunculkan keyboard.
+function Field({
+  label,
+  className = "",
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label
+      className={`block cursor-text rounded-xl bg-wash px-4 pb-3 pt-2 ring-1 ring-transparent transition focus-within:bg-paper focus-within:ring-ink ${className}`}
+    >
+      <span className="flex items-center justify-between text-sm text-muted">
+        {label}
+        <Pencil />
+      </span>
+      {children}
+    </label>
+  );
+}
+
+export default function AlbumEditor({
+  slug,
+  title,
+  location,
+  date,
+  photos,
+  canManage,
+  back,
+}: AlbumEditorProps) {
+  const [saved, setSaved] = useState<Fields>({ title, location, date });
+  const [draft, setDraft] = useState<Fields>(saved);
+  const [editing, setEditing] = useState(false);
+
+  const [ghosts, setGhosts] = useState<Ghost[] | null>(null);
+  const galleryRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
+  const [items, setItems] = useState(photos);
+  const [busy, setBusy] = useState(false);
+  const [savedOrder, setSavedOrder] = useState(() => photos.map((_, i) => i));
+  const [draftOrder, setDraftOrder] = useState(savedOrder);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const [warning, setWarning] = useState(false);
+
+  // Kalau sesi habis saat edit, tampilan kembali ke mode lihat.
+  const isEditing = editing && canManage;
+  const order = isEditing ? draftOrder : savedOrder;
+  const ordered = order.map((id) => items[id]);
+
+  // Selama edit, link dan reload ditahan sampai Save atau Cancel.
+  useEffect(() => {
+    if (!isEditing) return;
+    let timer = 0;
+
+    function blockLink(event: globalThis.MouseEvent) {
+      if (!(event.target as Element).closest("a[href]")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setWarning(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setWarning(false), 2000);
+    }
+
+    function blockUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+
+    window.addEventListener("click", blockLink, true);
+    window.addEventListener("beforeunload", blockUnload);
+    return () => {
+      window.removeEventListener("click", blockLink, true);
+      window.removeEventListener("beforeunload", blockUnload);
+      window.clearTimeout(timer);
+      setWarning(false);
+    };
+  }, [isEditing]);
+
+  function movePhoto(id: number, overId: number) {
+    setDraftOrder((current) => {
+      const next = current.filter((item) => item !== id);
+      next.splice(current.indexOf(overId), 0, id);
+      return next;
+    });
+  }
+
+  function removePhoto(id: number) {
+    setDraftOrder((current) => current.filter((item) => item !== id));
+  }
+
+  function addPhotos(added: Photo[], failed: number) {
+    setBusy(false);
+    setItems((current) => [...current, ...added]);
+    setDraftOrder((current) => [
+      ...current,
+      ...added.map((_, i) => items.length + i),
+    ]);
+    if (failed) window.alert(`${failed} file(s) couldn’t be read.`);
+  }
+
+  function openPhoto(event: MouseEvent) {
+    const item = (event.target as Element).closest("li");
+    if (!item?.parentElement) return;
+    setViewing(Array.from(item.parentElement.children).indexOf(item));
+  }
+
+  // Catat posisi foto, ganti layout, lalu terbangkan salinannya ke posisi baru.
+  function toggle(next: boolean, nextOrder = savedOrder) {
+    const gallery = galleryRef.current;
+    if (!gallery || reduceMotion) {
+      setEditing(next);
+      return;
+    }
+
+    const before = measure(gallery, order);
+    flushSync(() => setEditing(next));
+    const after = measure(gallery, nextOrder);
+
+    const moving = Array.from(after).flatMap(([id, { box }]) => {
+      const old = before.get(id);
+      if (!old || (!onScreen(old.box) && !onScreen(box))) return [];
+      return [{ id, src: old.src, from: old.box, to: box }];
+    });
+
+    setGhosts(moving.length ? moving : null);
+  }
+
+  function update(key: keyof Fields, value: string) {
+    setDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  function open() {
+    setDraft(saved);
+    setDraftOrder(savedOrder);
+    toggle(true);
+  }
+
+  function cancel() {
+    release(items, savedOrder);
+    toggle(false);
+  }
+
+  function save() {
+    // TODO: simpan ke Supabase. Sekarang masih di memori, hilang saat reload.
+    setSaved({
+      title: draft.title.trim() || saved.title,
+      location: draft.location.trim() || saved.location,
+      date: draft.date.trim() || saved.date,
+    });
+    release(items, draftOrder);
+    setSavedOrder(draftOrder);
+    toggle(false, draftOrder);
+  }
+
+  const count = `${ordered.length} ${ordered.length === 1 ? "photo" : "photos"}`;
+
+  return (
+    <>
+      <header className="px-5 md:px-10">
+        {back}
+        <div className="mt-10 flex flex-col gap-3 md:mt-10 md:flex-row md:items-end md:justify-between md:gap-10">
+          {isEditing ? (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="grid w-full max-w-3xl grid-cols-2 gap-2"
+            >
+              <Field label="Title" className="col-span-2">
+                <textarea
+                  rows={1}
+                  value={draft.title}
+                  onChange={(e) => update("title", e.target.value)}
+                  onKeyDown={blurOnEnter}
+                  enterKeyHint="done"
+                  className={`${inputClass} block resize-none text-4xl font-light leading-tight [field-sizing:content] md:text-6xl`}
+                />
+              </Field>
+              {(["location", "date"] as const).map((key) => (
+                <Field key={key} label={key === "date" ? "Date" : "Location"}>
+                  <input
+                    value={draft[key]}
+                    onChange={(e) => update(key, e.target.value)}
+                    onKeyDown={blurOnEnter}
+                    enterKeyHint="done"
+                    className={`${inputClass} text-xl`}
+                  />
+                </Field>
+              ))}
+            </motion.div>
+          ) : (
+            <>
+              <h1 className="text-balance text-6xl font-light leading-[0.95] md:text-7xl">
+                {saved.title}
+              </h1>
+              <p className="shrink-0 text-lg italic text-muted md:text-right">
+                {saved.location}, {saved.date}
+                <span className="block text-sm not-italic tabular-nums">
+                  {count}
+                </span>
+              </p>
+            </>
+          )}
+        </div>
+      </header>
+
+      <div
+        ref={galleryRef}
+        onClick={openPhoto}
+        className={`[&_li]:cursor-pointer ${ghosts ? "[&_li]:opacity-0" : ""}`}
+      >
+        {isEditing ? (
+          <>
+            <div className="mx-auto mb-2 w-full max-w-md px-5">
+              <UploadButton
+                busy={busy}
+                onStart={() => setBusy(true)}
+                onDone={addPhotos}
+              />
+            </div>
+            <SortableGrid
+              title={saved.title}
+              photos={items}
+              order={draftOrder}
+              onMove={movePhoto}
+              onRemove={removePhoto}
+            />
+          </>
+        ) : ordered.length > 0 ? (
+          <Filmstrip title={saved.title} photos={ordered} morphId={slug} />
+        ) : (
+          <p className="text-center text-muted">No photos yet.</p>
+        )}
+      </div>
+
+      {viewing !== null && (
+        <Lightbox
+          title={saved.title}
+          photos={ordered}
+          start={viewing}
+          onClose={() => setViewing(null)}
+        />
+      )}
+
+      {warning && (
+        <p
+          role="status"
+          className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] z-30 mx-auto w-fit rounded-full bg-paper px-4 py-2 text-base text-ink shadow-lg ring-1 ring-hairline"
+        >
+          Save or cancel first
+        </p>
+      )}
+
+      {ghosts && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-20"
+        >
+          {ghosts.map((ghost) => (
+            <motion.div
+              key={ghost.id}
+              className="absolute overflow-hidden rounded-md bg-wash"
+              initial={ghost.from}
+              animate={ghost.to}
+              transition={{ duration: 0.65, ease }}
+              onAnimationComplete={() => setGhosts(null)}
+            >
+              {ghost.src && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={ghost.src}
+                  alt=""
+                  className="size-full object-cover"
+                />
+              )}
+            </motion.div>
+          ))}
+        </div>
+      )}
+
+      {canManage && (
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] z-30 flex justify-center">
+          <motion.div
+            layout
+            transition={{ duration: 0.35, ease }}
+            style={{ borderRadius: 999 }}
+            className="bg-ink p-1.5 text-paper shadow-lg"
+          >
+            <motion.div
+              layout="position"
+              key={isEditing ? "edit" : "view"}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="flex gap-1"
+            >
+              {isEditing ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={cancel}
+                    className={`${buttonClass} text-paper/70 hover:text-paper disabled:opacity-50`}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={save}
+                    className={`${buttonClass} bg-paper text-ink disabled:opacity-50`}
+                  >
+                    Save
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={open}
+                  className={`${buttonClass} flex items-center gap-2`}
+                >
+                  <Pencil />
+                  Manage
+                </button>
+              )}
+            </motion.div>
+          </motion.div>
+        </div>
+      )}
+    </>
+  );
+}
+</file>
+
+<file path="components/archive/Filmstrip.tsx">
+"use client";
+
+import Image from "next/image";
+import { useMotionValueEvent, useScroll } from "motion/react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import type { Photo } from "@/types";
+
+type FilmstripProps = {
+  title: string;
+  photos: Photo[];
+  morphId: string;
+};
+
+const buttonClass =
+  "transition-colors hover:text-ink disabled:opacity-30 disabled:hover:text-muted focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink";
+
+export default function Filmstrip({ title, photos, morphId }: FilmstripProps) {
+  const trackRef = useRef<HTMLUListElement>(null);
+  const frameRef = useRef(0);
+  const [index, setIndex] = useState(0);
+  const { scrollXProgress } = useScroll({ container: trackRef });
+
+  useMotionValueEvent(scrollXProgress, "change", (progress) => {
+    const next = Math.round(progress * (photos.length - 1));
+    setIndex(Math.min(Math.max(next, 0), photos.length - 1));
+  });
+
+  function stopGlide() {
+    cancelAnimationFrame(frameRef.current);
+    frameRef.current = 0;
+  }
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let current = 0;
+    let target = 0;
+
+    function glide() {
+      if (!track) return;
+
+      current += (target - current) * 0.1;
+      track.scrollLeft = current;
+
+      if (Math.abs(target - current) > 0.5) {
+        frameRef.current = requestAnimationFrame(glide);
+      } else {
+        track.scrollLeft = target;
+        frameRef.current = 0;
+      }
+    }
+
+    function handleWheel(event: WheelEvent) {
+      if (!track || event.ctrlKey || reduceMotion.matches) return;
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+
+      const max = track.scrollWidth - track.clientWidth;
+      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+      const from = frameRef.current ? target : track.scrollLeft;
+      const next = Math.min(Math.max(from + delta, 0), max);
+
+      if (next === from) return;
+
+      event.preventDefault();
+      target = next;
+
+      if (!frameRef.current) {
+        current = track.scrollLeft;
+        frameRef.current = requestAnimationFrame(glide);
+      }
+    }
+
+    track.addEventListener("wheel", handleWheel, { passive: false });
+    track.addEventListener("pointerdown", stopGlide);
+
+    return () => {
+      track.removeEventListener("wheel", handleWheel);
+      track.removeEventListener("pointerdown", stopGlide);
+      stopGlide();
+    };
+  }, []);
+
+  function step(direction: 1 | -1) {
+    const track = trackRef.current;
+    if (!track) return;
+
+    stopGlide();
+
+    const max = track.scrollWidth - track.clientWidth;
+    const stops = Array.from(track.children, (child) => {
+      const item = child as HTMLElement;
+      const center =
+        item.offsetLeft + item.offsetWidth / 2 - track.clientWidth / 2;
+      return Math.min(Math.max(center, 0), max);
+    });
+
+    const left =
+      direction === 1
+        ? stops.find((stop) => stop > track.scrollLeft + 2)
+        : stops.findLast((stop) => stop < track.scrollLeft - 2);
+
+    if (left === undefined) return;
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    track.scrollTo({ left, behavior: reduceMotion ? "auto" : "smooth" });
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLUListElement>) {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+
+    event.preventDefault();
+    step(event.key === "ArrowRight" ? 1 : -1);
+  }
+
+  if (photos.length === 0) {
+    return <p className="text-center text-muted">No photos yet.</p>;
+  }
+
+  return (
+    <section aria-label={`Photos from ${title}`}>
+      <ul
+        ref={trackRef}
+        tabIndex={0}
+        onKeyDown={handleKeyDown}
+        className="relative flex snap-x snap-mandatory items-center gap-4 overflow-x-auto overscroll-x-contain px-[7.5vw] [scrollbar-width:none] focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink md:snap-none md:items-end md:gap-6 md:px-10 [&::-webkit-scrollbar]:hidden"
+      >
+        {photos.map((photo, photoIndex) => {
+          const ratio = photo.width / photo.height;
+
+          return (
+            <li
+              key={photo.src ?? photoIndex}
+              data-morph={photoIndex === 0 ? morphId : undefined}
+              style={{ "--ratio": ratio, aspectRatio: ratio } as CSSProperties}
+              className={`relative shrink-0 snap-center overflow-hidden bg-wash md:w-[min(calc(var(--ratio)*64svh),80vw)] ${
+                ratio >= 1
+                  ? "w-[85vw]"
+                  : "w-[min(72vw,calc(var(--ratio)*60svh))]"
+              }`}
+            >
+              {photo.src && (
+                <Image
+                  src={photo.src}
+                  alt={`${title}, photo ${photoIndex + 1}`}
+                  fill
+                  sizes="(min-width: 768px) 80vw, 85vw"
+                  loading={photoIndex < 2 ? "eager" : "lazy"}
+                  draggable={false}
+                  className="object-cover"
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-6 flex items-center justify-between gap-6 px-5 text-sm text-muted md:px-10">
+        <p className="shrink-0 tabular-nums">
+          {index + 1} / {photos.length}
+        </p>
+        <div className="flex gap-4">
+          <button
+            type="button"
+            onClick={() => step(-1)}
+            disabled={index === 0}
+            className={buttonClass}
+          >
+            Prev
+          </button>
+          <button
+            type="button"
+            onClick={() => step(1)}
+            disabled={index === photos.length - 1}
+            className={buttonClass}
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+</file>
+
+<file path="components/archive/Lightbox.tsx">
+"use client";
+
+import Image from "next/image";
+import { motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import type { Photo } from "@/types";
+
+type LightboxProps = {
+  title: string;
+  photos: Photo[];
+  start: number;
+  onClose: () => void;
+};
+
+const buttonClass =
+  "px-3 py-2 disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-paper";
+
+export default function Lightbox({
+  title,
+  photos,
+  start,
+  onClose,
+}: LightboxProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [index, setIndex] = useState(start);
+  const photo = photos[index];
+
+  useEffect(() => {
+    ref.current?.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
+
+  function step(direction: 1 | -1) {
+    setIndex((i) => Math.min(Math.max(i + direction, 0), photos.length - 1));
+  }
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label={`Photos from ${title}`}
+      onClose={onClose}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") step(1);
+        if (e.key === "ArrowLeft") step(-1);
+      }}
+      className="m-0 h-dvh max-h-none w-screen max-w-none flex-col bg-ink text-paper open:flex"
+    >
+      <div className="flex justify-end p-3">
+        <button type="button" onClick={onClose} className={buttonClass}>
+          Close
+        </button>
+      </div>
+      <motion.div
+        key={index}
+        drag="x"
+        dragConstraints={{ left: 0, right: 0 }}
+        onDragEnd={(_, info) => {
+          if (info.offset.x < -60) step(1);
+          if (info.offset.x > 60) step(-1);
+        }}
+        initial={{ opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="relative min-h-0 flex-1 cursor-grab"
+      >
+        {photo.src ? (
+          <Image
+            src={photo.src}
+            alt={`${title}, photo ${index + 1}`}
+            fill
+            sizes="100vw"
+            draggable={false}
+            className="object-contain"
+          />
+        ) : (
+          <p className="grid size-full place-items-center">No image yet</p>
+        )}
+      </motion.div>
+      <div className="flex items-center justify-between p-3 text-sm tabular-nums">
+        <button
+          type="button"
+          onClick={() => step(-1)}
+          disabled={index === 0}
+          className={buttonClass}
+        >
+          Prev
+        </button>
+        <span>
+          {index + 1} / {photos.length}
+        </span>
+        <button
+          type="button"
+          onClick={() => step(1)}
+          disabled={index === photos.length - 1}
+          className={buttonClass}
+        >
+          Next
+        </button>
+      </div>
+    </dialog>
+  );
+}
+</file>
+
+<file path="components/archive/SortableGrid.tsx">
+"use client";
+
+import Image from "next/image";
+import { motion } from "motion/react";
+import type { Photo } from "@/types";
+
+type SortableGridProps = {
+  title: string;
+  photos: Photo[];
+  order: number[];
+  onMove: (id: number, overId: number) => void;
+  onRemove: (id: number) => void;
+};
+
+const roundClass =
+  "grid size-11 place-items-center rounded-full bg-paper/90 text-xl text-ink shadow disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink";
+
+export default function SortableGrid({
+  title,
+  photos,
+  order,
+  onMove,
+  onRemove,
+}: SortableGridProps) {
+  return (
+    <ul className="mx-auto flex w-full max-w-md flex-col gap-2 px-5">
+      {order.map((id, position) => (
+        <motion.li
+          key={id}
+          layout="position"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && e.target === e.currentTarget)
+              e.currentTarget.click();
+          }}
+          className="relative aspect-[3/2] overflow-hidden rounded-md bg-wash"
+        >
+          {photos[id].src ? (
+            <Image
+              src={photos[id].src}
+              alt={`${title}, photo ${position + 1}`}
+              fill
+              sizes="(min-width: 768px) 448px, 100vw"
+              className="object-cover"
+            />
+          ) : (
+            <span className="grid size-full place-items-center text-muted">
+              {id + 1}
+            </span>
+          )}
+          <button
+            type="button"
+            aria-label={`Delete photo ${position + 1}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove(id);
+            }}
+            className={`${roundClass} absolute right-2 top-2`}
+          >
+            ×
+          </button>
+          <div
+            className="absolute bottom-2 right-2 flex cursor-default gap-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label={`Move photo ${position + 1} up`}
+              disabled={position === 0}
+              onClick={() => onMove(id, order[position - 1])}
+              className={roundClass}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              aria-label={`Move photo ${position + 1} down`}
+              disabled={position === order.length - 1}
+              onClick={() => onMove(id, order[position + 1])}
+              className={roundClass}
+            >
+              ↓
+            </button>
+          </div>
+        </motion.li>
+      ))}
+    </ul>
+  );
+}
+</file>
+
+<file path="components/archive/UploadButton.tsx">
+"use client";
+
+import { type ChangeEvent, useRef } from "react";
+import type { Photo } from "@/types";
+
+type UploadButtonProps = {
+  busy: boolean;
+  onStart: () => void;
+  onDone: (photos: Photo[], failed: number) => void;
+};
+
+// Baca ukuran asli foto supaya rasio di filmstrip benar.
+async function readPhoto(file: File): Promise<Photo> {
+  const src = URL.createObjectURL(file);
+  const image = new window.Image();
+  image.src = src;
+  try {
+    await image.decode();
+  } catch (error) {
+    URL.revokeObjectURL(src);
+    throw error;
+  }
+  return { src, width: image.naturalWidth, height: image.naturalHeight };
+}
+
+export default function UploadButton({
+  busy,
+  onStart,
+  onDone,
+}: UploadButtonProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  async function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    // Dikosongkan supaya file yang sama bisa dipilih lagi.
+    event.target.value = "";
+    if (files.length === 0) return;
+
+    onStart();
+    const photos: Photo[] = [];
+    // Satu per satu supaya HP tidak kehabisan memori.
+    for (const file of files) {
+      try {
+        photos.push(await readPhoto(file));
+      } catch {}
+    }
+    onDone(photos, files.length - photos.length);
+  }
+
+  return (
+    <>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={handleChange}
+      />
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => inputRef.current?.click()}
+        className="flex w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-muted bg-wash py-8 text-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      >
+        <span aria-hidden="true" className="text-3xl font-light leading-none">
+          +
+        </span>
+        <span className="text-base">{busy ? "Adding…" : "Upload photos"}</span>
+      </button>
+    </>
+  );
+}
+</file>
+
+<file path="components/auth/AuthAlbumEditor.tsx">
+"use client";
+
+import type { ComponentProps } from "react";
+import AlbumEditor from "@/components/archive/AlbumEditor";
+import { useLoggedIn } from "@/components/auth/useLoggedIn";
+
+type Props = Omit<ComponentProps<typeof AlbumEditor>, "canManage">;
+
+export default function AuthAlbumEditor(props: Props) {
+  return <AlbumEditor {...props} canManage={useLoggedIn()} />;
+}
+</file>
+
+<file path="components/auth/AuthHomeAlbums.tsx">
+"use client";
+
+import { useLoggedIn } from "@/components/auth/useLoggedIn";
+import HomeAlbums from "@/components/home/HomeAlbums";
+import { createClient } from "@/lib/supabase/client";
+import type { Album } from "@/types";
+
+export default function AuthHomeAlbums({ albums }: { albums: Album[] }) {
+  const loggedIn = useLoggedIn();
+
+  return (
+    <>
+      {loggedIn && (
+        <button
+          type="button"
+          onClick={() => createClient().auth.signOut({ scope: "local" })}
+          className="absolute inset-x-0 top-6 mx-auto w-fit text-sm text-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink md:top-10"
+        >
+          Log out
+        </button>
+      )}
+      <HomeAlbums albums={albums} canCreate={loggedIn} />
+    </>
+  );
+}
+</file>
+
+<file path="components/auth/LoginForm.tsx">
+"use client";
+
+import { type FormEvent, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+const fields = [
+  { name: "email", label: "Email", autoComplete: "email" },
+  { name: "password", label: "Password", autoComplete: "current-password" },
+];
+
+export default function LoginForm() {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setPending(true);
+    setError("");
+
+    const { error } = await createClient().auth.signInWithPassword({
+      email: String(data.get("email")).trim(),
+      password: String(data.get("password")),
+    });
+
+    if (error) {
+      setError(
+        error.code === "invalid_credentials"
+          ? "Wrong email or password."
+          : "Couldn’t log in. Please try again.",
+      );
+      setPending(false);
+      return;
+    }
+
+    window.location.replace("/");
+  }
+
+  return (
+    <form method="post" onSubmit={handleSubmit} className="mt-12">
+      {fields.map((field) => (
+        <label
+          key={field.name}
+          className="mb-6 block border-b border-hairline pb-2 transition-colors focus-within:border-ink"
+        >
+          <span className="block text-sm text-muted">{field.label}</span>
+          <input
+            name={field.name}
+            type={field.name}
+            autoComplete={field.autoComplete}
+            required
+            className="w-full bg-transparent text-xl outline-none"
+          />
+        </label>
+      ))}
+      <p role="alert" className="min-h-6 text-base italic">
+        {error}
+      </p>
+      <button
+        type="submit"
+        disabled={pending}
+        className="mt-4 w-full rounded-full bg-ink py-3 text-base text-paper disabled:opacity-50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink"
+      >
+        {pending ? "Logging in…" : "Log in"}
+      </button>
+    </form>
+  );
+}
+</file>
+
+<file path="components/auth/useLoggedIn.ts">
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+// Hanya untuk tampil/sembunyi tombol. Keamanan data ada di RLS Supabase.
+export function useLoggedIn() {
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  useEffect(() => {
+    const { data } = createClient().auth.onAuthStateChange((_, session) =>
+      setLoggedIn(Boolean(session)),
+    );
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  return loggedIn;
+}
+</file>
+
+<file path="components/home/AlbumCard.tsx">
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { type MouseEvent, useRef } from "react";
+import { useMorph } from "@/components/transition/Morph";
+import type { Album } from "@/types";
+
+type AlbumCardProps = {
+  album: Album;
+  isFirst: boolean;
+};
+
+export default function AlbumCard({ album, isFirst }: AlbumCardProps) {
+  const coverRef = useRef<HTMLDivElement>(null);
+  const startMorph = useMorph();
+  const cover = album.photos?.[0]?.src ?? album.cover;
+  const position = album.coverPosition ?? "center";
+
+  function handleClick(event: MouseEvent) {
+    // Klik untuk buka di tab baru tidak perlu animasi.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    if (coverRef.current) startMorph(album.slug, coverRef.current, position);
+  }
+
+  return (
+    <Link
+      href={`/${album.slug}`}
+      onClick={handleClick}
+      className="group block focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink"
+    >
+      <div
+        ref={coverRef}
+        data-morph-card={album.slug}
+        className="relative aspect-[3/2] overflow-hidden bg-wash"
+      >
+        {cover && (
+          <Image
+            src={cover}
+            alt={album.title}
+            fill
+            sizes="(min-width: 1152px) 504px, (min-width: 768px) 50vw, 100vw"
+            loading={isFirst ? "eager" : "lazy"}
+            fetchPriority={isFirst ? "high" : "auto"}
+            className="object-cover transition-transform duration-1000 ease-out group-hover:scale-[1.02] motion-reduce:transition-none"
+            style={{ objectPosition: position }}
+          />
+        )}
+      </div>
+      <div className="mt-3 flex items-baseline justify-between gap-4 md:mt-5">
+        <h2 className="text-xl leading-tight text-ink md:text-2xl">
+          {album.title}
+        </h2>
+        <p className="shrink-0 text-sm tabular-nums text-muted">{album.date}</p>
+      </div>
+    </Link>
+  );
+}
+</file>
+
+<file path="components/home/AlbumGrid.tsx">
+import AlbumCard from "@/components/home/AlbumCard";
+import type { Album } from "@/types";
+
+type AlbumGridProps = {
+  albums: Album[];
+  editing: boolean;
+  onMove: (index: number, direction: 1 | -1) => void;
+  onRemove: (slug: string) => void;
+};
+
+const roundClass =
+  "grid size-11 place-items-center rounded-full bg-paper/90 text-xl text-ink shadow disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink";
+
+export default function AlbumGrid({
+  albums,
+  editing,
+  onMove,
+  onRemove,
+}: AlbumGridProps) {
+  if (albums.length === 0) {
+    return <p className="mt-20 text-center text-muted">No albums yet.</p>;
+  }
+
+  return (
+    <ul className="animate-enter mt-12 grid grid-cols-1 gap-y-14 md:mt-28 md:grid-cols-2 md:gap-x-16 md:gap-y-24 md:pb-32">
+      {albums.map((album, index) => (
+        <li key={album.slug} className="relative md:even:translate-y-32">
+          <AlbumCard album={album} isFirst={index === 0} />
+          {editing && (
+            <>
+              <div className="absolute left-2 top-2 flex gap-2">
+                <button
+                  type="button"
+                  aria-label={`Move ${album.title} earlier`}
+                  disabled={index === 0}
+                  onClick={() => onMove(index, -1)}
+                  className={roundClass}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Move ${album.title} later`}
+                  disabled={index === albums.length - 1}
+                  onClick={() => onMove(index, 1)}
+                  className={roundClass}
+                >
+                  ↓
+                </button>
+              </div>
+              <button
+                type="button"
+                aria-label={`Delete ${album.title}`}
+                onClick={() => onRemove(album.slug)}
+                className={`${roundClass} absolute right-2 top-2`}
+              >
+                ×
+              </button>
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+</file>
+
+<file path="components/home/Header.tsx">
+const handles = ["byanrkh", "_emtayu"];
+
+export default function Header() {
+  return (
+    <header className="flex justify-between text-sm text-muted">
+      {handles.map((handle) => (
+        <a
+          key={handle}
+          href={`https://instagram.com/${handle}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink"
+        >
+          @{handle}
+        </a>
+      ))}
+    </header>
+  );
+}
+</file>
+
+<file path="components/home/HomeAlbums.tsx">
+"use client";
+
+import { MotionConfig, motion } from "motion/react";
+import { type FormEvent, type MouseEvent, useRef, useState } from "react";
+import AlbumGrid from "@/components/home/AlbumGrid";
+import type { Album } from "@/types";
+
+type HomeAlbumsProps = { albums: Album[]; canCreate: boolean };
+
+const buttonClass =
+  "rounded-full px-6 py-3 text-base focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-ink";
+
+const fields = [
+  { name: "title", label: "Title", placeholder: "Album title" },
+  { name: "location", label: "Location", placeholder: "Where was it?" },
+  { name: "date", label: "Date", placeholder: "2026" },
+];
+
+// Slug yang sudah dipakai route lain.
+const reserved = ["login"];
+
+function makeSlug(title: string, albums: Album[]) {
+  const base =
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "album";
+  let slug = base;
+  for (
+    let i = 2;
+    reserved.includes(slug) || albums.some((album) => album.slug === slug);
+    i++
+  ) {
+    slug = `${base}-${i}`;
+  }
+  return slug;
+}
+
+export default function HomeAlbums({ albums, canCreate }: HomeAlbumsProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [saved, setSaved] = useState(albums);
+  const [draft, setDraft] = useState(albums);
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [open, setOpen] = useState(false);
+  const isEditing = editing && canCreate;
+  const shown = isEditing ? draft : saved;
+
+  function openModal() {
+    dialogRef.current?.showModal();
+    setOpen(true);
+  }
+
+  // Dialog baru ditutup setelah animasi keluar selesai.
+  function closeModal() {
+    setOpen(false);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const value = (name: string) => String(data.get(name) ?? "").trim();
+    const title = value("title");
+    if (!title || !open) return;
+
+    // TODO: simpan ke Supabase. Sekarang hilang saat reload.
+    setSaved((current) => [
+      {
+        slug: makeSlug(title, current),
+        title,
+        location: value("location"),
+        date: value("date") || String(new Date().getFullYear()),
+        photoCount: 0,
+      },
+      ...current,
+    ]);
+    closeModal();
+  }
+
+  function showNotice(message: string) {
+    setNotice(message);
+    window.setTimeout(() => setNotice(""), 2000);
+  }
+
+  // Link ditahan saat mengatur urutan, dan untuk album yang belum punya halaman.
+  function handleClick(event: MouseEvent) {
+    const link = (event.target as Element).closest("a");
+    if (!link) return;
+
+    const href = link.getAttribute("href");
+    const hasPage = albums.some((album) => href === `/${album.slug}`);
+    if (!isEditing && hasPage) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    showNotice(
+      isEditing ? "Save or cancel first" : "This album isn’t saved yet",
+    );
+  }
+
+  function startArranging() {
+    setDraft(saved);
+    setEditing(true);
+  }
+
+  function moveAlbum(index: number, direction: 1 | -1) {
+    setDraft((current) => {
+      const next = [...current];
+      const target = index + direction;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
+  function removeAlbum(slug: string) {
+    const album = draft.find((item) => item.slug === slug);
+    if (!album || !window.confirm(`Delete “${album.title}”?`)) return;
+    setDraft((current) => current.filter((item) => item.slug !== slug));
+  }
+
+  function saveArrangement() {
+    // TODO: simpan urutan dan hapus ke Supabase.
+    setSaved(draft);
+    setEditing(false);
+  }
+
+  return (
+    <>
+      <div onClickCapture={handleClick}>
+        <AlbumGrid
+          albums={shown}
+          editing={isEditing}
+          onMove={moveAlbum}
+          onRemove={removeAlbum}
+        />
+      </div>
+
+      {notice && (
+        <p
+          role="status"
+          className="fixed inset-x-0 bottom-24 z-30 mx-auto w-fit rounded-full bg-paper px-4 py-2 shadow-lg ring-1 ring-hairline"
+        >
+          {notice}
+        </p>
+      )}
+
+      {canCreate && (
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] z-30 flex justify-center gap-2">
+          {isEditing ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className={`${buttonClass} bg-paper text-ink shadow-lg ring-1 ring-hairline`}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={saveArrangement}
+                className={`${buttonClass} bg-ink text-paper shadow-lg`}
+              >
+                Save
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={startArranging}
+                className={`${buttonClass} bg-paper text-ink shadow-lg ring-1 ring-hairline`}
+              >
+                Arrange
+              </button>
+              <button
+                type="button"
+                onClick={openModal}
+                className={`${buttonClass} bg-ink text-paper shadow-lg`}
+              >
+                + New album
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      <MotionConfig reducedMotion="user">
+        <dialog
+          ref={dialogRef}
+          aria-labelledby="new-album-title"
+          onCancel={(e) => {
+            e.preventDefault();
+            closeModal();
+          }}
+          onClose={() => setOpen(false)}
+          className="m-0 h-dvh max-h-none w-screen max-w-none items-end justify-center bg-transparent text-ink backdrop:bg-transparent open:flex md:items-center"
+        >
+          <motion.div
+            aria-hidden="true"
+            className="absolute inset-0 bg-ink/40"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: open ? 1 : 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={closeModal}
+          />
+          <motion.div
+            className="relative w-full rounded-t-3xl bg-paper p-6 md:max-w-md md:rounded-3xl"
+            variants={{
+              closed: {
+                opacity: 0,
+                y: 80,
+                scale: 0.97,
+                transition: { duration: 0.2, ease: "easeIn" },
+              },
+              open: {
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                transition: { type: "spring", duration: 0.5, bounce: 0.2 },
+              },
+            }}
+            initial="closed"
+            animate={open ? "open" : "closed"}
+            onAnimationComplete={(state) => {
+              if (state !== "closed") return;
+              dialogRef.current?.querySelector("form")?.reset();
+              dialogRef.current?.close();
+            }}
+          >
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+              <h2 id="new-album-title" className="text-3xl font-light">
+                New album
+              </h2>
+              {fields.map((field) => (
+                <label
+                  key={field.name}
+                  className="block rounded-xl bg-wash px-4 py-2 ring-1 ring-transparent focus-within:bg-paper focus-within:ring-ink"
+                >
+                  <span className="block text-sm text-muted">
+                    {field.label}
+                  </span>
+                  <input
+                    name={field.name}
+                    placeholder={field.placeholder}
+                    required={field.name === "title"}
+                    autoComplete="off"
+                    className="w-full bg-transparent text-xl outline-none"
+                  />
+                </label>
+              ))}
+              <div className="mt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className={`${buttonClass} text-muted`}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className={`${buttonClass} bg-ink text-paper`}
+                >
+                  Create album
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </dialog>
+      </MotionConfig>
+    </>
+  );
+}
+</file>
+
+<file path="components/intro/IntroScreen.tsx">
+"use client";
+
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useState } from "react";
+
+const greetings = [
+  { text: "Halo", lang: "id" },
+  { text: "Hello", lang: "en" },
+  { text: "Bonjour", lang: "fr" },
+  { text: "Ciao", lang: "it" },
+  { text: "こんにちは", lang: "ja" },
+  { text: "안녕하세요", lang: "ko" },
+  { text: "Hola", lang: "es" },
+  { text: "你好", lang: "zh" },
+  { text: "Halo", lang: "id" },
+];
+
+const layers = [
+  { color: "bg-ink", delay: 0.3 },
+  { color: "bg-[#4a4946]", delay: 0.15 },
+  { color: "bg-paper", delay: 0 },
+];
+
+const storageKey = "meby-intro";
+
+const skipScript = `try{if(sessionStorage.getItem("${storageKey}"))document.documentElement.setAttribute("data-intro-seen","")}catch(e){}`;
+
+export default function IntroScreen() {
+  const [index, setIndex] = useState(0);
+  const [visible, setVisible] = useState(true);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!visible) return;
+    if (document.documentElement.hasAttribute("data-intro-seen")) return;
+
+    const isFirst = index === 0;
+    const isLast = index === greetings.length - 1;
+    const delay = isFirst || isLast ? 700 : 190;
+
+    const timer = window.setTimeout(() => {
+      if (!isLast) {
+        setIndex(index + 1);
+        return;
+      }
+
+      try {
+        sessionStorage.setItem(storageKey, "1");
+      } catch {}
+
+      setVisible(false);
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [index, visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+    if (document.documentElement.hasAttribute("data-intro-seen")) return;
+
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [visible]);
+
+  return (
+    <>
+      <script
+        type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: skipScript }}
+      />
+      <AnimatePresence>
+        {visible && (
+          <motion.div
+            key="intro"
+            aria-hidden="true"
+            className="fixed inset-0 z-50 overflow-hidden in-data-intro-seen:hidden"
+          >
+            {layers.map((layer, layerIndex) => (
+              <motion.div
+                key={layer.color}
+                className={`absolute inset-0 flex items-center justify-center ${layer.color}`}
+                exit={reduceMotion ? { opacity: 0 } : { y: "-100%" }}
+                transition={{
+                  duration: 0.9,
+                  delay: reduceMotion ? 0 : layer.delay,
+                  ease: [0.76, 0, 0.24, 1],
+                }}
+              >
+                {layerIndex === layers.length - 1 && (
+                  <motion.p
+                    key={index}
+                    lang={greetings[index].lang}
+                    className="text-xl font-light text-ink/65 md:text-6xl"
+                    initial={index === 0 ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.12 }}
+                  >
+                    {greetings[index].text}
+                  </motion.p>
+                )}
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+</file>
+
+<file path="components/transition/BackLink.tsx">
+"use client";
+
+import Link from "next/link";
+import { useMorph } from "@/components/transition/Morph";
+
+type BackLinkProps = { slug: string; className: string };
+
+export default function BackLink({ slug, className }: BackLinkProps) {
+  const startMorph = useMorph();
+
+  function handleClick() {
+    const photo = Array.from(
+      document.querySelectorAll<HTMLElement>(`[data-morph="${slug}"]`),
+    ).find((element) => element.offsetWidth > 0);
+    if (!photo) return;
+
+    // Kalau foto pertama sudah tergeser keluar layar, cukup fade biasa.
+    const { left, right, top, bottom } = photo.getBoundingClientRect();
+    if (right < 80 || left > innerWidth - 80) return;
+    if (bottom < 0 || top > innerHeight) return;
+
+    startMorph(slug, photo, "center", "data-morph-card");
+  }
+
+  return (
+    <Link href="/" onClick={handleClick} className={className}>
+      Index
+    </Link>
+  );
+}
+</file>
+
+<file path="components/transition/Morph.tsx">
+"use client";
+
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+
+type Box = { top: number; left: number; width: number; height: number };
+
+type Morph = {
+  id: number;
+  slug: string;
+  attribute: string;
+  src?: string;
+  position: string;
+  from: Box;
+  to?: Box;
+};
+
+type Start = (
+  slug: string,
+  element: HTMLElement,
+  position: string,
+  attribute?: string,
+) => void;
+
+const MorphContext = createContext<Start>(() => {});
+
+export const useMorph = () => useContext(MorphContext);
+
+const ease = [0.65, 0, 0.35, 1] as const;
+
+function boxOf(element: Element): Box {
+  const { top, left, width, height } = element.getBoundingClientRect();
+  return { top, left, width, height };
+}
+
+export default function MorphProvider({ children }: { children: ReactNode }) {
+  const [morph, setMorph] = useState<Morph | null>(null);
+  const reduceMotion = useReducedMotion();
+
+  const start = useCallback<Start>(
+    (slug, element, position, attribute = "data-morph") => {
+      if (reduceMotion) return;
+
+      setMorph({
+        id: Date.now(),
+        slug,
+        attribute,
+        position,
+        src: element.querySelector("img")?.currentSrc,
+        from: boxOf(element),
+      });
+    },
+    [reduceMotion],
+  );
+
+  const id = morph?.id;
+  const slug = morph?.slug;
+  const attribute = morph?.attribute;
+
+  // Tunggu foto tujuan muncul dan posisinya sudah diam, baru bergerak.
+  useEffect(() => {
+    if (!slug) return;
+
+    let frame = 0;
+    let previous = "";
+
+    function find() {
+      const target = Array.from(
+        document.querySelectorAll<HTMLElement>(`[${attribute}="${slug}"]`),
+      ).find((element) => element.offsetWidth > 0);
+
+      if (target) {
+        if (attribute === "data-morph") {
+          target.parentElement?.scrollTo({ left: 0, behavior: "instant" });
+        } else {
+          target.scrollIntoView({ block: "nearest", behavior: "instant" });
+        }
+        const to = boxOf(target);
+        const current = JSON.stringify(to);
+
+        if (current === previous) {
+          setMorph((value) => value && { ...value, to });
+          return;
+        }
+
+        previous = current;
+      }
+
+      frame = requestAnimationFrame(find);
+    }
+
+    frame = requestAnimationFrame(find);
+    const timeout = window.setTimeout(() => setMorph(null), 3000);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timeout);
+    };
+  }, [id, slug, attribute]);
+
+  return (
+    <MorphContext.Provider value={start}>
+      {children}
+      <AnimatePresence>
+        {morph && (
+          <motion.div
+            key={morph.id}
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-40"
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.45, ease: "easeOut" }}
+          >
+            <motion.div
+              className="absolute inset-0 bg-paper"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.35 }}
+            />
+            <motion.div
+              className="absolute overflow-hidden bg-wash"
+              initial={morph.from}
+              animate={morph.to ?? morph.from}
+              transition={{ duration: 0.8, ease }}
+              onAnimationComplete={() => {
+                if (morph.to) setMorph(null);
+              }}
+            >
+              {morph.src && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={morph.src}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  style={{ objectPosition: morph.position }}
+                />
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </MorphContext.Provider>
+  );
+}
+</file>
+
+<file path="data/albums.ts">
+import type { Album } from "@/types";
+
+// Sample data, replace with your real albums.
+// Order from newest to oldest.
+export const albums: Album[] = [
+  {
+    slug: "album-four",
+    title: "Album Four",
+    date: "2026",
+    location: "Location",
+    photoCount: 9,
+  },
+  {
+    slug: "album-three",
+    title: "Album Three",
+    date: "2025",
+    location: "Location",
+    photoCount: 8,
+  },
+  {
+    slug: "album-two",
+    title: "Album Two",
+    date: "2024",
+    location: "Location",
+    photoCount: 12,
+  },
+  {
+    slug: "album-one",
+    title: "Album One",
+    date: "2023",
+    location: "Location",
+    photoCount: 6,
+  },
+];
+</file>
+
+<file path="lib/supabase/client.ts">
+import { createBrowserClient } from "@supabase/ssr";
+
+export function createClient() {
+  return createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+  );
+}
+</file>
+
+<file path="lib/Font.ts">
+import { Cormorant_Garamond } from "next/font/google";
+
+const Cormorant = Cormorant_Garamond({
+  weight: ["300", "400", "500", "600", "700"],
+  subsets: ["latin"],
+  display: "swap",
+});
+
+export { Cormorant };
+</file>
+
+<file path="types/index.ts">
+export type Photo = {
+  src?: string;
+  width: number;
+  height: number;
+};
+
+export type Album = {
+  slug: string;
+  title: string;
+  date: string;
+  location: string;
+  photoCount: number;
+  cover?: string;
+  coverPosition?: string;
+  photos?: Photo[];
+};
+</file>
+
+<file path="proxy.ts">
+import { createServerClient } from "@supabase/ssr";
+import { type NextRequest, NextResponse } from "next/server";
+
+// Yang sudah login tidak bisa membuka /login.
+export async function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: (cookies) => {
+          cookies.forEach(({ name, value }) =>
+            request.cookies.set(name, value),
+          );
+          response = NextResponse.next({ request });
+          cookies.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options),
+          );
+        },
+      },
+    },
+  );
+
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) return response;
+
+  const redirect = NextResponse.redirect(new URL("/", request.url));
+  // Bawa cookie sesi yang mungkin baru diperbarui.
+  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  return redirect;
+}
+
+export const config = { matcher: "/login" };
+</file>
+
+<file path="app/globals.css">
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #faf9f7;
+  --color-ink: #141414;
+  --color-muted: #737373;
+  --color-hairline: #e5e5e5;
+  --color-wash: #efeeeb;
+  --animate-enter: enter 0.7s ease-out both;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+</file>
+
+<file path="app/layout.tsx">
+import type { Metadata } from "next";
+import IntroScreen from "@/components/intro/IntroScreen";
+import MorphProvider from "@/components/transition/Morph";
+import { Cormorant } from "@/lib/Font";
+
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Meby",
+  description: "A quiet space for our loudest memories.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html
+      lang="en"
+      className={`${Cormorant.className} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-full flex flex-col">
+        <IntroScreen />
+        <MorphProvider>{children}</MorphProvider>
+      </body>
+    </html>
+  );
+}
+</file>
+
+<file path=".gitignore">
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+</file>
+
+<file path="AGENTS.md">
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
+
+<!-- BEGIN:nextjs-agent-feedback -->
+
+## Report Next.js feedback
+
+The project owner enabled `experimental.agentFeedback`, authorizing this feedback pass. When enabled, `next dev` writes this block and restores it if removed. Commit `AGENTS.md` with your work to keep the tree clean.
+
+During the current user request, retain anonymized facts as feedback candidates for meaningful or recurring Next.js issues:
+
+- Crashes, hangs, OOMs, or unexpected slowness
+- Incorrect behavior, output, errors, or diagnostics
+- Missing, unclear, or conflicting documentation
+- Unexpected CLI, codemod, Skill, or upgrade behavior and non-obvious workarounds
+
+Continue the current user request without reporting immediately. Routine debugging is not feedback. Verify changes before retaining them as feedback candidates. Never retain code, logs, paths, URLs, secrets, personal information, or project-specific data.
+
+Retain qualifying friction even if it is later fixed or worked around; record the final outcome during the reporting pass.
+
+Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
+
+<!-- END:nextjs-agent-feedback -->
+</file>
+
+<file path="eslint.config.mjs">
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  // Override default ignores of eslint-config-next.
+  globalIgnores([
+    // Default ignores of eslint-config-next:
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+  ]),
+]);
+
+export default eslintConfig;
+</file>
+
+<file path="next.config.ts">
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  /* config options here */
+  experimental: {
+    agentFeedback: true,
+  },
+  cacheComponents: true,
+  partialPrefetching: true,
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+
+export default nextConfig;
+</file>
+
+<file path="package.json">
+{
+  "name": "meby-gallery",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
+    "motion": "^15.0.3",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
+}
+</file>
+
+<file path="README.md">
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+
+## Getting Started
+
+First, run the development server:
+
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+
+## Learn More
+
+To learn more about Next.js, take a look at the following resources:
+
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+</file>
+
+<file path="tsconfig.json">
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts"
+  ],
+  "exclude": ["node_modules"]
+}
+</file>
+
+</files>
