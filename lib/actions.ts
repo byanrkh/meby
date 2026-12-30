@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { deleteFiles, signUpload } from "@/lib/r2";
 import { createClient } from "@/lib/supabase/server";
 
@@ -119,4 +120,9 @@ export async function saveArrangement(order: string[], removed: string[]) {
   }
 
   updateTag("albums");
+}
+
+export async function deleteAlbum(albumId: string) {
+  await saveArrangement([], [albumId]);
+  redirect("/");
 }

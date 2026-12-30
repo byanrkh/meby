@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { unstable_rethrow } from "next/navigation";
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -14,7 +15,8 @@ import Filmstrip from "@/components/archive/Filmstrip";
 import Lightbox from "@/components/archive/Lightbox";
 import SortableGrid from "@/components/archive/SortableGrid";
 import UploadButton from "@/components/archive/UploadButton";
-import { createUploadUrl, saveAlbum } from "@/lib/actions";
+import DeleteButton from "@/components/ui/DeleteButton";
+import { createUploadUrl, deleteAlbum, saveAlbum } from "@/lib/actions";
 import type { Photo } from "@/types";
 
 type Fields = { title: string; location: string; date: string };
@@ -139,12 +141,13 @@ export default function AlbumEditor({
   const reduceMotion = useReducedMotion();
   const [items, setItems] = useState(photos);
   const [busy, setBusy] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [pending, setPending] = useState<"save" | "delete" | null>(null);
   const [savedOrder, setSavedOrder] = useState(() => photos.map((_, i) => i));
   const [draftOrder, setDraftOrder] = useState(savedOrder);
   const [viewing, setViewing] = useState<number | null>(null);
   const [warning, setWarning] = useState(false);
 
+  const locked = pending !== null;
   // Kalau sesi habis saat edit, tampilan kembali ke mode lihat.
   const isEditing = editing && canManage;
   const order = isEditing ? draftOrder : savedOrder;
@@ -242,8 +245,20 @@ export default function AlbumEditor({
     toggle(false);
   }
 
+  async function removeAlbum() {
+    setPending("delete");
+    try {
+      await deleteAlbum(albumId);
+    } catch (error) {
+      // Redirect dari server action harus diteruskan ke Next.js.
+      unstable_rethrow(error);
+      window.alert("Couldn’t delete the album. Please try again.");
+      setPending(null);
+    }
+  }
+
   async function save() {
-    setSaving(true);
+    setPending("save");
     const next = [...items];
     const fields = {
       title: draft.title.trim() || saved.title,
@@ -284,11 +299,11 @@ export default function AlbumEditor({
       );
     } catch {
       window.alert("Couldn’t save. Please try again.");
-      setSaving(false);
+      setPending(null);
       return;
     }
 
-    setSaving(false);
+    setPending(null);
     setSaved(fields);
     release(next, draftOrder);
     setSavedOrder(draftOrder);
@@ -299,7 +314,7 @@ export default function AlbumEditor({
 
   return (
     <>
-      <header inert={saving}>
+      <header inert={locked}>
         <div className="px-5 md:px-10">{back}</div>
         {isEditing ? (
           <motion.div
@@ -349,7 +364,7 @@ export default function AlbumEditor({
       <div
         ref={galleryRef}
         onClick={openPhoto}
-        inert={saving}
+        inert={locked}
         className={`[&_li]:cursor-pointer ${isEditing ? "-mt-7 mb-auto" : ""} ${ghosts ? "[&_li]:opacity-0" : ""}`}
       >
         {isEditing ? (
@@ -368,6 +383,15 @@ export default function AlbumEditor({
               onMove={movePhoto}
               onRemove={removePhoto}
             />
+            <DeleteButton
+              label="Delete album"
+              title="Delete album?"
+              message={`“${saved.title}” and all its photos will be permanently removed right now.`}
+              className="mt-8 flex justify-center"
+              onConfirm={removeAlbum}
+            >
+              Delete album
+            </DeleteButton>
           </>
         ) : ordered.length > 0 ? (
           <Filmstrip title={saved.title} photos={ordered} morphId={slug} />
@@ -442,7 +466,7 @@ export default function AlbumEditor({
                 <>
                   <button
                     type="button"
-                    disabled={busy || saving}
+                    disabled={busy || locked}
                     onClick={cancel}
                     className={`${buttonClass} text-paper/70 hover:text-paper disabled:opacity-50`}
                   >
@@ -450,11 +474,11 @@ export default function AlbumEditor({
                   </button>
                   <button
                     type="button"
-                    disabled={busy || saving}
+                    disabled={busy || locked}
                     onClick={save}
                     className={`${buttonClass} bg-paper text-ink disabled:opacity-50`}
                   >
-                    {saving ? "Saving…" : "Save"}
+                    {pending === "save" ? "Saving…" : "Save"}
                   </button>
                 </>
               ) : (
